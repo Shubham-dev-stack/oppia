@@ -148,3 +148,33 @@ class CheckBackendAssociatedTestFileTests(test_utils.GenericTestBase):
             ),
             self.error_arr,
         )
+
+    def test_checks_pass_when_empty_backend_file_lacks_associated_test_file(
+        self,
+    ) -> None:
+        tempdir = tempfile.TemporaryDirectory(prefix=os.getcwd() + '/core/')
+        empty_backend_file = os.path.join(tempdir.name, 'empty_file.py')
+        backend_file = os.path.join(tempdir.name, 'backend_file.py')
+        backend_test_file = os.path.join(tempdir.name, 'backend_file_test.py')
+        topmost_level_path_swap = self.swap(
+            check_backend_associated_test_file,
+            'TOPMOST_LEVEL_PATH',
+            tempdir.name,
+        )
+
+        with open(empty_backend_file, 'w', encoding='utf8'):
+            pass
+        with open(backend_file, 'w', encoding='utf8') as f:
+            f.write('Example code')
+        with open(backend_test_file, 'w', encoding='utf8') as f:
+            f.write('Example code')
+
+        with self.print_swap, self.swap_logging, self.swap_exit:
+            with topmost_level_path_swap:
+                check_backend_associated_test_file.main()
+
+        tempdir.cleanup()
+        self.assertIn(
+            'Backend associated test file checks passed.', self.print_arr
+        )
+        self.assertEqual(self.error_arr, [])
